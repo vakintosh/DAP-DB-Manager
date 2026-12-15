@@ -29,6 +29,7 @@ from .commands import (
     cmd_update,
     cmd_detect_mounts,
     cmd_peaks,
+    cmd_import_stats,
 )
 from ..config import Config
 from ..database.cache import TagCache
@@ -46,6 +47,7 @@ __all__ = [
     "cmd_update",
     "cmd_detect_mounts",
     "cmd_peaks",
+    "cmd_import_stats",
     "setup_logging",
 ]
 
@@ -527,6 +529,54 @@ def parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     peaks_global = peaks_parser.add_argument_group("Global Options")
     add_global_options(peaks_global)
     peaks_parser.set_defaults(func=cmd_peaks)
+
+    # import-stats command
+    import_stats_parser = subparsers.add_parser(
+        "import-stats",
+        help="Import playcount/lastplayed/rating/playtime stats from JSON",
+        usage="ddm import-stats --db-dir <dir> --stats <file> [options]",
+        description="Merge external runtime statistics (playcount, lastplayed, rating, playtime) into an existing Rockbox database.",
+        formatter_class=RichHelpFormatter,
+        add_help=False,
+    )
+    is_req = import_stats_parser.add_argument_group("Required")
+    is_req.add_argument(
+        "-d",
+        "--db-dir",
+        type=Path,
+        required=True,
+        help="Directory containing existing Rockbox .tcd database files",
+    )
+    is_req.add_argument(
+        "-s",
+        "--stats",
+        type=Path,
+        required=True,
+        help="JSON file mapping DAP paths to {playcount, lastplayed, rating, playtime}",
+    )
+    is_opt = import_stats_parser.add_argument_group("Options")
+    is_opt.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=None,
+        help="Output directory (defaults to updating --db-dir in place)",
+    )
+    is_opt.add_argument(
+        "--merge",
+        choices=["max", "add", "overwrite"],
+        default="max",
+        help="Merge strategy against existing DB stats (default: max)",
+    )
+    is_opt.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Compute matches and print summary without writing to disk",
+    )
+    is_global = import_stats_parser.add_argument_group("Global Options")
+    add_global_options(is_global)
+    import_stats_parser.set_defaults(func=cmd_import_stats)
 
     # Parse args
     return parser, parser.parse_args()
